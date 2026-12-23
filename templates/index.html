@@ -1,0 +1,330 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ModelBench</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+
+        <div class="logo">
+            MODEL<span>BENCH.</span>
+        </div>
+
+        <div class="nav-label">
+            LLM EVALUATION PLATFORM
+        </div>
+
+    </nav>
+
+
+    <main class="container">
+
+        <section class="hero">
+
+            <p class="eyebrow">
+                A BETTER WAY TO TEST AI
+            </p>
+
+            <h1>
+                Compare models.<br>
+                <span>Find the better answer.</span>
+            </h1>
+
+            <p class="hero-description">
+                Evaluate language models based on real-world
+                applications. Compare their responses, quality
+                and performance.
+            </p>
+
+
+            <form method="POST" class="prompt-form">
+
+                <label for="use_case">
+                    SELECT USE CASE
+                </label>
+
+                <select name="use_case" id="use_case" required>
+
+                    <option value="customer_support"
+                        {% if use_case == "customer_support" %}selected{% endif %}>
+                        Customer Support
+                    </option>
+
+                    <option value="document_qa"
+                        {% if use_case == "document_qa" %}selected{% endif %}>
+                        Document Question Answering
+                    </option>
+
+                </select>
+
+
+                <label for="prompt">
+                    ENTER YOUR QUESTION
+                </label>
+
+                <textarea
+                    name="prompt"
+                    id="prompt"
+                    placeholder="What would you like to ask the models?"
+                    required>{{ prompt }}</textarea>
+
+
+                <div class="context-section">
+
+                    <label for="context">
+                        REFERENCE CONTEXT / DOCUMENT
+                    </label>
+
+                    <textarea
+                        name="context"
+                        id="context"
+                        placeholder="Paste document content here for Document Question Answering...">{{ context }}</textarea>
+
+                    <p class="input-note">
+                        Required for Document Question Answering.
+                        Optional for Customer Support.
+                    </p>
+
+                </div>
+
+
+                <button type="submit">
+                    Compare models ↗
+                </button>
+
+            </form>
+
+
+            {% if form_error %}
+
+                <p class="error-message">
+                    {{ form_error }}
+                </p>
+
+            {% endif %}
+
+
+            <p class="hero-note">
+                POWERED BY LOCAL LANGUAGE MODELS
+            </p>
+
+        </section>
+
+
+        {% if results %}
+
+        <section class="comparison">
+
+            <div class="section-heading">
+
+                <p class="eyebrow">
+                    THE RESULTS
+                </p>
+
+                <h2>
+                    Model comparison.
+                </h2>
+
+                <p class="selected-use-case">
+                    Evaluation type:
+                    {{ use_cases[use_case].name }}
+                </p>
+
+            </div>
+
+
+            <div class="results-container">
+
+                {% for item in results %}
+
+                <div class="model-card">
+
+                    <h3>
+                        {{ item.model }}
+                    </h3>
+
+
+                    {% if item.error %}
+
+                        <p class="error-message">
+                            {{ item.error }}
+                        </p>
+
+                    {% else %}
+
+
+                        <div class="answer-section">
+
+                            <p class="card-label">
+                                GENERATED RESPONSE
+                            </p>
+
+                            <p class="answer">
+                                {{ item.answer }}
+                            </p>
+
+                        </div>
+
+
+                        <div class="metrics">
+
+                            <div>
+
+                                <span>
+                                    RESPONSE TIME
+                                </span>
+
+                                <strong>
+                                    {{ item.time }}s
+                                </strong>
+
+                            </div>
+
+
+                            <div>
+
+                                <span>
+                                    WORD COUNT
+                                </span>
+
+                                <strong>
+                                    {{ item.word_count }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="evaluation">
+
+                            <h4>
+                                AI EVALUATION
+                            </h4>
+
+                            <p class="evaluation-note">
+                                Evaluated by Llama 3.2.
+                                Scores are AI-generated estimates.
+                            </p>
+
+
+                            {% if item.evaluation %}
+
+                                {% for criterion, score in item.evaluation.criteria.items() %}
+
+                                    <div class="score">
+
+                                        <span>
+                                            {{ criterion.replace('_', ' ').title() }}
+                                        </span>
+
+                                        <strong>
+                                            {{ score }}/10
+                                        </strong>
+
+                                    </div>
+
+                                {% endfor %}
+
+
+                                <div class="overall-score">
+
+                                    <span>
+                                        Overall Score
+                                    </span>
+
+                                    <strong>
+                                        {{ item.evaluation.overall }}/10
+                                    </strong>
+
+                                </div>
+
+                            {% else %}
+
+                                <p class="error-message">
+                                    {{ item.evaluation_error }}
+                                </p>
+
+                            {% endif %}
+
+                        </div>
+
+
+                        <form method="POST"
+                              action="/rate"
+                              class="rating-form">
+
+                            <input
+                                type="hidden"
+                                name="model"
+                                value="{{ item.model }}">
+
+                            <input
+                                type="hidden"
+                                name="prompt"
+                                value="{{ prompt }}">
+
+                            <input
+                                type="hidden"
+                                name="response"
+                                value="{{ item.answer }}">
+
+
+                            <label>
+                                RATE THIS RESPONSE (1–10)
+                            </label>
+
+                            <input
+                                type="number"
+                                name="rating"
+                                min="1"
+                                max="10"
+                                required
+                                placeholder="Enter rating">
+
+
+                            <textarea
+                                name="feedback"
+                                placeholder="What did you think of this response?"></textarea>
+
+
+                            <button type="submit">
+                                Save evaluation
+                            </button>
+
+                        </form>
+
+
+                    {% endif %}
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+    </main>
+
+
+    <footer>
+
+        MODELBENCH — BUILT FOR BETTER AI DECISIONS.
+
+    </footer>
+
+</body>
+</html>
